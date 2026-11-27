@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.ferarias.tablero"
+    package="com.devarias.tablero"
     android:versionCode="1"
     android:versionName="1.0">
 
@@ -17,7 +17,7 @@
     <uses-permission android:name="com.harman.car.permission.CAR_POWER" />
 
     <application
-        android:label="Tablero byferarias"
+        android:label="Tablero devarias"
         android:icon="@android:drawable/ic_menu_compass"
         android:allowBackup="true">
         <activity android:name=".MainActivity" android:exported="true"

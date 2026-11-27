@@ -1,80 +1,197 @@
-# Haval Jolion HEV — Central Harman (devarias)
+# Haval Jolion HEV — Central Harman gwmv2: ingeniería inversa y conclusiones
 
-Apps, herramientas y guía para sacarle más a la central multimedia **Harman gwmv2** del **Haval Jolion HEV** (Android 8.1, Intel x86).
-Hecho y probado en mi propio auto. Pensado para que lo pueda hacer **cualquier dueño con una notebook**, sin ser técnico.
+Documentación de todo lo que se investigó y se confirmó sobre la central multimedia **Harman gwmv2** del **Haval Jolion HEV**, con los pasos reales para reproducirlo. No es teoría: cada conclusión se verificó en el equipo o descompilando su software.
 
-> ⚠️ **Todo esto es bajo tu propia responsabilidad.** Instalar apps es seguro y se deshace. Lo que es peligroso (flashear) **no está acá a propósito** — ver el final.
+**La central:** plataforma **Intel Atom "broxton" (x86_64)**, **Android 8.1**, firmware **A02H** (`GWM_OS_A02H_R2.22`), slots A/B, bootloader de fábrica. Esto importa: **las apps tienen que ser x86/x86_64** (no ARM) — ver más abajo.
 
----
-
-## ¿Qué hay en este repo?
-
-| Carpeta | Qué es | Riesgo |
-|---|---|---|
-| **`apps/`** | Mis dos apps compiladas, listas para instalar: botón de ADB y tablero con relojes | Nulo (se desinstalan) |
-| **`carplay-fix/`** | El arreglo del **CarPlay inalámbrico** (por qué no andaba y cómo se arregla) | Requiere root |
-| **`tools/`** | Utilidades para leer datos del auto | Solo lectura |
-| **`source/`** | El código fuente de las apps (por transparencia) | — |
+> ⚠️ **Todo bajo tu propia responsabilidad.** Conectarse y leer datos no rompe nada. Instalar apps es reversible. Lo único que puede dejar la central inservible es **flashear** — y eso no está en este repo a propósito (ver el final).
 
 ---
 
-## 📱 Las apps (lo más fácil)
-
-### `apps/adbwifi.apk` — Botón de ADB WiFi
-En esta central, cada vez que apagás y prendés el auto se te desactiva la depuración USB y perdés el ADB. Esta app es **un botón** que la vuelve a activar en un toque, sin tener que entrar a los menús cada vez.
-
-### `apps/tablero.apk` — Tablero (devarias)
-Una pantalla con **relojes/gauges** que muestra datos que el tablero de fábrica no te muestra: **temperatura de agua (refrigerante), aceite, RPM, velocidad, nafta**, etc. Lee los sensores reales del auto.
-
-**Cómo instalarlas:** ver [`apps/README.md`](apps/README.md) o la guía de más abajo.
-
----
-
-## 📶 CarPlay inalámbrico — ¡funciona!
-
-La central **soporta CarPlay inalámbrico** vía la app open-source [**DiPlay**](https://github.com/shihabal3amri/DiPlay), pero por defecto **el hotspot no levantaba**.
-
-**Por qué:** Harman dejó el hotspot configurado en **5 GHz**, y el firmware OVERSEA no trae "código de país" → el sistema **aborta** el armado del hotspot en 5 GHz. La solución es pasarlo a **2.4 GHz** (ahí no pide país y arranca).
-
-El cómo, el código y el detalle técnico están en [`carplay-fix/`](carplay-fix/README.md).
+## Índice
+1. [Entrar al menú oculto de ingeniería](#1-entrar-al-menú-oculto-de-ingeniería)
+2. [Activar Opciones de desarrollador + Depuración USB](#2-activar-opciones-de-desarrollador--depuración-usb)
+3. [Conectarse por ADB (USB o WiFi)](#3-conectarse-por-adb)
+4. [Activar root (método hkey)](#4-activar-root-método-hkey)
+5. [El truco para instalar: `pm`/`cmd` dan "closed"](#5-el-truco-para-instalar)
+6. [Instalar apps (x86, sin Google)](#6-instalar-apps)
+7. [CarPlay inalámbrico: causa raíz y fix](#7-carplay-inalámbrico)
+8. [Datos del tablero (sensores reales)](#8-datos-del-tablero)
+9. [CarPlay nativo / DiMagisk: estado real](#9-carplay-nativo--dimagisk)
+10. [Cámaras y dashcam](#10-cámaras-y-dashcam)
+11. [Lo que NO está acá y por qué](#11-lo-que-no-está-acá)
 
 ---
 
-## 🧭 Guía rápida (paso a paso)
+## 1. Entrar al menú oculto de ingeniería
 
-1. **Preparar la notebook:** instalá las *SDK Platform Tools* de Google (trae `adb`).
-2. **Entrar al menú oculto de la central:** mantené apretada la **esquina inferior izquierda** y, sin soltar, tocá **5 veces la esquina inferior derecha**. Repetí hasta que aparezca el menú de ingeniería.
-3. **Activar depuración:** desde ese menú → `Launch Debug App → GWMV2Terminal`, abrí Ajustes (`am start --user 0 com.android.settings`), tocá 7 veces el número de compilación y activá **Depuración USB**.
-4. **Conectar por WiFi:** poné el auto y la notebook en el mismo hotspot → `adb connect <IP-del-auto>:5555`.
-5. **Instalar las apps** de `apps/` (ver [`apps/README.md`](apps/README.md)).
+La central tiene un menú de ingeniería escondido. **El gesto exacto** (confirmado):
 
-Hay una **guía web más completa y linda** (con botones de copiar) que comparto aparte.
+> Con un dedo **mantené apretada la esquina inferior izquierda** de la pantalla y, **sin soltar**, con otro dedo **tocá 5 veces la esquina inferior derecha**.
+
+No siempre sale a la primera: **repetí la secuencia varias veces** hasta que aparezca. Desde ese menú se llega a `Launch Debug App → GWMV2Terminal`, que es una **terminal de shell** dentro de la central (la puerta a todo lo demás).
+
+> No toques: WDG, FOTA Server, HUT UPDATE, USB ONE-KEY UPGRADE, DISPLAY UPGRADE, ni el engineering mode de la radio. Esos sí pueden dañar el equipo.
 
 ---
 
-## 📥 Apps de terceros recomendadas (NO las rehospedo — bajalas de la fuente oficial)
+## 2. Activar Opciones de desarrollador + Depuración USB
 
-La central es **Intel x86**, así que elegí versiones **x86/x86_64 o "universal"**:
+Desde **GWMV2Terminal**, abrí los Ajustes de Android:
+```bash
+am start --user 0 com.android.settings
+```
+Dentro de Ajustes → **Acerca de** → tocá **7 veces** el número de compilación → entrá a **Opciones de desarrollador** → activá **Depuración USB**.
 
-- **YouTube sin cuenta:** [NewPipe](https://newpipe.net/) · [LibreTube](https://libretube.dev/)
+> **Conclusión importante:** en esta central la Depuración USB **se desactiva en cada arranque**. Por eso incluimos una app (`apps/adbwifi.apk`) que la reactiva de un toque.
+
+---
+
+## 3. Conectarse por ADB
+
+Hay dos caminos.
+
+### Forma A — Cable USB
+Tiene que ser **USB-A ↔ USB-A** (los dos extremos rectangulares). **USB-A ↔ USB-C NO funciona** para datos en esta central (conclusión verificada).
+Auto en P + READY → menú de ingeniería → **USB Role → peripheral** → enchufás el cable → `adb devices` → aceptás el cartel en pantalla.
+
+### Forma B — WiFi (la más cómoda)
+Auto y notebook en el **mismo hotspot**. En GWMV2Terminal:
+```bash
+setprop service.adb.tcp.port 5555      # abre el puerto ADB por red
+ip addr show wlan0                      # anotá la IP del auto (ej 172.20.10.2)
+```
+Desde la compu:
+```bash
+adb connect 172.20.10.2:5555           # usá tu IP
+adb devices                            # tiene que aparecer como "device"
+```
+La primera vez, en la pantalla del auto aceptás "¿Permitir depuración?" + "Permitir siempre".
+
+> **Dato:** si se corta seguido, el auto se cayó del hotspot (es radio única y se pelea con otras funciones WiFi). Reconectá y repetí `adb connect`.
+
+---
+
+## 4. Activar root (método hkey)
+
+Para apps simples **no** hace falta root. Sí lo necesitás para el fix de CarPlay, leer el tablero y DiMagisk.
+
+El root se habilita con una **llave derivada del número de serie** (mecanismo de Harman, verificado). En GWMV2Terminal:
+```bash
+# genera un hash de 32 caracteres a partir del serial — copialo:
+printf '%sHarman@SH--' "$(getprop ro.serialno)" | md5sum
+
+# seteá la llave con ese hash:
+setprop service.adb.root.hkey <PEGÁ_EL_HASH>
+```
+Desde la compu:
+```bash
+adb root
+adb connect <IP>:5555
+adb shell id      # si ves uid=0 (context u:r:su:s0), tenés root
+```
+
+> **Conclusión:** el root se **pierde cuando el adbd se reinicia** (reboot, etc.). Si lo perdés, repetís los dos pasos. SELinux está en **permissive** en este build, lo que habilita varias de las cosas de abajo.
+
+---
+
+## 5. El truco para instalar
+
+**Conclusión clave:** en esta central, el `adb install` directo y muchos comandos `pm`/`cmd` fallan con **`error: closed`** (el adbd los corta). La vuelta que **sí funciona**: escribir un script y correrlo con `sh` (el adbd ve "sh" y lo deja pasar).
+
+```bash
+# 1) archivo instalar.sh con la línea de instalación:
+#    pm install -r -g /sdcard/Download/miapp.apk
+adb push instalar.sh /data/local/tmp/instalar.sh
+adb shell sh /data/local/tmp/instalar.sh     # si dice "Success", listo
+```
+Este mismo truco sirve para cualquier comando que te dé "closed".
+
+---
+
+## 6. Instalar apps
+
+**La central es Intel x86** (`abilist = x86_64,x86`, **sin libhoudini**). Conclusión: **las apps ARM no corren** (se instalan pero crashean). Elegí APKs **x86 / x86_64 / "universal"**.
+
+Apps open-source que andan bien:
+- **YouTube sin cuenta:** [NewPipe](https://newpipe.net) · [LibreTube](https://libretube.dev)
 - **Video:** [VLC](https://www.videolan.org/vlc/download-android.html)
-- **CarPlay inalámbrico:** [DiPlay](https://github.com/shihabal3amri/DiPlay/releases)
+
+Instalalas con el truco del punto 5. Para desinstalar: `adb shell pm uninstall <paquete>`.
 
 ---
 
-## 🚫 Lo que NO vas a encontrar acá (y por qué)
+## 7. CarPlay inalámbrico
 
-- **DiMagisk / boot parcheado / root por flasheo:** es trabajo de **Dmitry (DymOK93)**, él lo distribuye por su cuenta ([4PDA](https://4pda.to/forum/index.php?showtopic=1047354) / Telegram). Además **todavía no está validado para el firmware HEV (A02H)** — meterlo sin una versión probada para tu auto puede **brickearte la central**. No lo redistribuyo.
-- **APKs del sistema de Harman/GWM** (Carplay, IAP2, framework): son propietarias, no se redistribuyen.
+La central soporta CarPlay inalámbrico vía la app open-source [**DiPlay**](https://github.com/shihabal3amri/DiPlay), pero **el hotspot del auto (SoftAP) no levantaba**, así que el iPhone nunca enganchaba.
+
+**Causa raíz (descompilando el `wifi-service`):**
+1. Harman dejó el default de `WifiConfiguration.apBand` en **1 (5 GHz)**.
+2. `SoftApManager.startSoftAp` **aborta** si `apBand==1` y el país está vacío: *"Invalid country code, required for setting up soft ap in 5GHz"*.
+3. El país solo sale de la SIM (no hay) o de `ro.boot.wificountrycode` (vacío en el build OVERSEA). El `wifi_country_code` de Settings **no se usa**.
+
+**Conclusión / fix:** pasar el hotspot a **2.4 GHz** (`apBand=0`) → no hay chequeo de país → el AP levanta y CarPlay engancha. El código que lo hace limpio y reversible está en [`carplay-fix/`](carplay-fix/README.md). Anda; en zonas con mucho WiFi va más lento por saturación, en la calle más fluido.
 
 ---
+
+## 8. Datos del tablero
+
+La central **mide** mucho que el tablero no muestra. Se accede por el **`CarSensorManager`** del sistema (vía `android.car`, con root/permisos). Reflejando las constantes `SENSOR_TYPE_*` en el equipo se encontraron los **nombres reales**:
+
+| ID | Sensor | ID | Sensor |
+|----|--------|----|--------|
+| 2  | CAR_SPEED (velocidad) | 13 | CURRENT_GEAR (marcha) |
+| 3  | RPM | 15 | **ENGINE_COOLANT_TEMP** (agua) |
+| 4  | ODOMETER | 16 | **ENGINE_OIL_TEMP** (aceite) |
+| 5  | FUEL_LEVEL (nafta) | 22 | IGNITION_STATE |
+
+La app [`apps/tablero.apk`](apps/README.md) muestra esto con relojes/gauges. La temperatura de agua se leyó en vivo (ej. 80 °C). La herramienta que lista los sensores está en [`tools/SensorNames.java`](tools/SensorNames.java).
+
+---
+
+## 9. CarPlay nativo / DiMagisk
+
+**CarPlay nativo** (el de fábrica, apagado por software por tema de licencia Apple por mercado) está en el firmware pero bloqueado por el recurso `onlyUSBCarPlay=true`. Prenderlo de verdad necesita **root persistente**: ahí entra **DiMagisk** (de **Dmitry / DymOK93**, [repo](https://github.com/DymOK93/DiMagisk)), que da root systemless (Magisk + LSPosed) + módulos.
+
+**Estado para el firmware HEV (A02H):**
+- Se analizó a fondo: el boot de A02H es **estructuralmente compatible** con los que soporta DiMagisk.
+- El CarPlay nativo real se logra con los hooks LSPosed **GwmAaHook + TODCarHmiHook** (enganchan por nombre → portables).
+- **Dmitry va a revisar el boot** antes de dar una versión validada.
+- **Hasta entonces, instalarlo igual es riesgo de brick.** No se apura.
+
+**¿Cambia el aspecto?** DiMagisk por sí solo es **invisible** (solo agrega las apps Magisk y LSPosed). **No hay ningún launcher que reemplace la pantalla de inicio** — el home queda el de fábrica. Pero el paquete trae **módulos opcionales que sí cambian la cara** si los prendés: `GwmSystemUI` (reemplaza barra de estado / panel rápido / Recents), `GwmMods` (botones y reloj con temperatura en la barra) y unos overlays que dejan textos **en ruso**. Si se instala **solo núcleo + CarPlay + apps**, la pantalla queda **igual a la de fábrica**.
+
+---
+
+## 10. Cámaras y dashcam
+
+- Las cámaras del auto van por **EVS** (`android.hardware.automotive.evs`), **no** por Camera2.
+- El **DVR/dashcam** es un **módulo aparte por Ethernet** (otra ECU, 172.16.0.91). En esta unidad `ro.hardware.DVR=No` → **no trae esa cajita**.
+- **No está en DiMagisk.** Un dashcam real sería un **cliente EVS propio** (leer cámaras + grabar), viable con root pero es un proyecto aparte.
+
+---
+
+## 11. Lo que NO está acá
+
+- **DiMagisk / boot parcheado / root por flasheo:** es trabajo de **Dmitry**, él lo distribuye por su lado ([repo](https://github.com/DymOK93/DiMagisk) / 4PDA / Telegram **@DymOK93**), y **todavía no está validado para A02H**. Redistribuir un boot sin validar = brickear autos ajenos. No va.
+- **APKs del sistema Harman/GWM** (Carplay, IAP2, framework): propietarias, no se redistribuyen.
+
+---
+
+## Contenido del repo
+
+| Carpeta | Qué es |
+|---|---|
+| `apps/` | Apps compiladas: botón ADB WiFi + Tablero (ver [apps/README](apps/README.md)) |
+| `carplay-fix/` | El fix del SoftAP (causa raíz + código) |
+| `tools/` | Utilidad para listar los sensores del auto |
+| `source/` | Código fuente de las apps |
 
 ## Reglas de oro
-
 - **Nunca flashees** sin una imagen validada para TU firmware exacto.
-- Instalar apps es reversible: si algo no te gusta, lo desinstalás.
+- Conectarse, leer datos e instalar apps es seguro/reversible.
 - Al terminar de usar ADB por cable: en la central, **USB Role → host**.
 
 ---
 
-*Probado y documentado por **devarias**. Sin garantía.*
+*Documentación comunitaria. Sin garantía. Alias: **devarias**.*

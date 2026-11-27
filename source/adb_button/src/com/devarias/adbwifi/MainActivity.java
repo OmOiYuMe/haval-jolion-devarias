@@ -1,4 +1,4 @@
-package com.fer.adbwifi;
+package com.devarias.adbwifi;
 
 import android.app.Activity;
 import android.content.Context;

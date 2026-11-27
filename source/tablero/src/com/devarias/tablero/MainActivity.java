@@ -1,4 +1,4 @@
-package com.ferarias.tablero;
+package com.devarias.tablero;
 
 import android.app.Activity;
 import android.content.ComponentName;
@@ -19,7 +19,7 @@ import android.widget.TextView;
 
 import java.lang.reflect.Method;
 
-/** Tablero byferarias — relojes (gauges) con los nombres reales del CarSensorManager. */
+/** Tablero devarias — relojes (gauges) con los nombres reales del CarSensorManager. */
 public class MainActivity extends Activity {
 
     // RELOJES:  tipo, etiqueta, unidad, modo, min, max, colorHex, warn(abs), crit(abs)
@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         }
         root.addView(crow);
 
-        TextView credit = new TextView(this); credit.setText("dev byferarias");
+        TextView credit = new TextView(this); credit.setText("dev devarias");
         credit.setTextColor(Color.parseColor("#3a4556")); credit.setTextSize(13);
         credit.setPadding(0,(int)(18*d),0,0); credit.setGravity(Gravity.CENTER);
         root.addView(credit);
