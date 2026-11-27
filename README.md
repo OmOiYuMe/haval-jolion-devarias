@@ -19,19 +19,30 @@ Documentación de todo lo que se investigó y se confirmó sobre la central mult
 8. [Datos del tablero (sensores reales)](#8-datos-del-tablero)
 9. [CarPlay nativo / DiMagisk: estado real](#9-carplay-nativo--dimagisk)
 10. [Cámaras y dashcam](#10-cámaras-y-dashcam)
-11. [Lo que NO está acá y por qué](#11-lo-que-no-está-acá)
+11. [Qué más se puede hacer (mapa de capacidades)](#qué-más-se-puede-hacer-mapa-de-capacidades)
+12. [Lo que NO está acá y por qué](#11-lo-que-no-está-acá)
 
 ---
 
 ## 1. Entrar al menú oculto de ingeniería
 
-La central tiene un menú de ingeniería escondido. **El gesto exacto** (confirmado):
+La central trae un **menú de ingeniería de fábrica** oculto detrás de un gesto en la pantalla. Es la puerta de entrada a todo lo demás: desde ahí se abre una terminal de shell real.
 
-> Con un dedo **mantené apretada la esquina inferior izquierda** de la pantalla y, **sin soltar**, con otro dedo **tocá 5 veces la esquina inferior derecha**.
+**Condición previa:** auto en **P (estacionado) + READY** (encendido). La pantalla principal visible.
 
-No siempre sale a la primera: **repetí la secuencia varias veces** hasta que aparezca. Desde ese menú se llega a `Launch Debug App → GWMV2Terminal`, que es una **terminal de shell** dentro de la central (la puerta a todo lo demás).
+**El gesto exacto (confirmado en el Jolion):**
+> Con **un dedo mantené apretada la esquina inferior izquierda** de la pantalla y, **sin soltar ese dedo**, con **otro dedo tocá 5 veces la esquina inferior derecha**.
 
-> No toques: WDG, FOTA Server, HUT UPDATE, USB ONE-KEY UPGRADE, DISPLAY UPGRADE, ni el engineering mode de la radio. Esos sí pueden dañar el equipo.
+Detalles que importan:
+- **No sale a la primera casi nunca.** Repetí la secuencia **varias veces** (soltar todo y volver a empezar) hasta que aparezca el menú. Es cuestión de insistir.
+- Los toques de la derecha tienen que ser **mientras seguís apretando la izquierda**. Si soltás la izquierda, no cuenta.
+
+**Qué hay en ese menú (lo que nos sirve):**
+- **`Launch Debug App → GWMV2Terminal`** → una **terminal de shell** dentro de la central. Acá corrés todos los comandos de esta guía.
+- **`USB Role`** → cambia el puerto USB entre `host` (normal, para pendrives) y `peripheral` (para conectar la central a una compu por cable y hacer ADB).
+- Opciones de pantalla, versión de firmware, etc.
+
+> ⚠️ **NO toques** dentro de ese menú: WDG, FOTA Server, HUT UPDATE, USB ONE-KEY UPGRADE, DISPLAY UPGRADE, Fota usb upgrade, el *engineering mode* de la radio, ni el KitchenSink power test. Esos sí pueden **dañar o brickear** el equipo o descodificar el vehículo.
 
 ---
 
@@ -76,7 +87,14 @@ La primera vez, en la pantalla del auto aceptás "¿Permitir depuración?" + "Pe
 
 Para apps simples **no** hace falta root. Sí lo necesitás para el fix de CarPlay, leer el tablero y DiMagisk.
 
-El root se habilita con una **llave derivada del número de serie** (mecanismo de Harman, verificado). En GWMV2Terminal:
+### De dónde salió este método
+Este no es un root cualquiera: **Harman dejó en su `adbd` un desbloqueo de root basado en el número de serie**. El método (la "sal" exacta `Harman@SH--` y que la llave es el **MD5 del serial + esa sal**) **lo descubrió y compartió la comunidad** (foros tipo 4PDA y las herramientas de Dmitry/DymOK93). O sea: no es un exploit raro, es una **puerta de servicio** que venía en el firmware; lo que aportó la comunidad fue **la fórmula de la llave**.
+
+### Por qué funciona
+El `adbd` de la central, cuando le seteás la propiedad `service.adb.root.hkey` con el valor correcto, **se convence de que sos el técnico autorizado** y te da `adb root` → `uid=0`. Como la llave depende de **tu** serial, cada auto tiene la suya (por eso la generás en el equipo). Además este build corre con **SELinux en `permissive`**, lo que después deja hacer varias cosas (como el fix de WiFi) sin que el sistema las bloquee.
+
+### Los pasos
+En GWMV2Terminal:
 ```bash
 # genera un hash de 32 caracteres a partir del serial — copialo:
 printf '%sHarman@SH--' "$(getprop ro.serialno)" | md5sum
@@ -168,6 +186,38 @@ La app [`apps/tablero.apk`](apps/README.md) muestra esto con relojes/gauges. La 
 - Las cámaras del auto van por **EVS** (`android.hardware.automotive.evs`), **no** por Camera2.
 - El **DVR/dashcam** es un **módulo aparte por Ethernet** (otra ECU, 172.16.0.91). En esta unidad `ro.hardware.DVR=No` → **no trae esa cajita**.
 - **No está en DiMagisk.** Un dashcam real sería un **cliente EVS propio** (leer cámaras + grabar), viable con root pero es un proyecto aparte.
+
+---
+
+## Qué más se puede hacer (mapa de capacidades)
+
+Resumen de todo lo que esta central permite una vez que tenés acceso, y de los límites reales (para no vender humo).
+
+**Sin root (solo ADB):**
+- Instalar / desinstalar apps (x86) y darles permisos.
+- Leer props y estado del sistema (`getprop`, `dumpsys`, `logcat`).
+- Cambiar ajustes no protegidos.
+
+**Con root (uid=0):**
+- **Leer TODOS los sensores del auto** (agua, aceite, RPM, velocidad, marcha, nafta, encendido…) vía `CarSensorManager` → es lo que hace el Tablero.
+- **Arreglar el CarPlay inalámbrico** (hotspot a 2.4 GHz) — ver punto 7.
+- **Configurar WiFi/hotspot:** banda, canal, SSID, clave (incluso forzar comportamiento que la UI no deja).
+- **Cambiar ajustes protegidos** (`secure`/`global`), ej. reactivar la Depuración USB (lo hace el botón ADB).
+- **Descompilar y analizar las apps del sistema** (así se encontró la causa del CarPlay y el recurso `onlyUSBCarPlay`).
+- **Ver el hardware de cámaras** (`lshal | grep evs`) y el resto de servicios HAL.
+- Desactivar apps del sistema sin desinstalarlas (`pm disable-user`) — reversible.
+
+**Con DiMagisk (requiere flasheo — todavía en validación para A02H):**
+- **CarPlay y Android Auto NATIVOS** inalámbricos (más rápidos que DiPlay).
+- **Apps ARM** (Netflix, SmartTube…) vía **Houdini** (traductor ARM→x86).
+- **WiFi 5 GHz permanente** (editando el país del módulo).
+- Módem USB, ajustes de audio/DTS, y más módulos.
+
+**Lo que NO se puede (límites honestos):**
+- Apps ARM **sin** Houdini → crashean.
+- CarPlay **nativo** sin DiMagisk (o sin que ande el overlay en /data, en revisión).
+- **Dashcam** si tu auto no trae la ECU de DVR (`ro.hardware.DVR=No`) — sería un cliente EVS propio, proyecto aparte.
+- Cambios permanentes en `/system` o `/vendor` sin flashear (son de solo lectura / con verificación).
 
 ---
 
