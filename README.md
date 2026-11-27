@@ -1,4 +1,4 @@
-# Haval Jolion HEV — Central Harman (byferarias)
+# Haval Jolion HEV — Central Harman (devarias)
 
 Apps, herramientas y guía para sacarle más a la central multimedia **Harman gwmv2** del **Haval Jolion HEV** (Android 8.1, Intel x86).
 Hecho y probado en mi propio auto. Pensado para que lo pueda hacer **cualquier dueño con una notebook**, sin ser técnico.
@@ -23,7 +23,7 @@ Hecho y probado en mi propio auto. Pensado para que lo pueda hacer **cualquier d
 ### `apps/adbwifi.apk` — Botón de ADB WiFi
 En esta central, cada vez que apagás y prendés el auto se te desactiva la depuración USB y perdés el ADB. Esta app es **un botón** que la vuelve a activar en un toque, sin tener que entrar a los menús cada vez.
 
-### `apps/tablero.apk` — Tablero (byferarias)
+### `apps/tablero.apk` — Tablero (devarias)
 Una pantalla con **relojes/gauges** que muestra datos que el tablero de fábrica no te muestra: **temperatura de agua (refrigerante), aceite, RPM, velocidad, nafta**, etc. Lee los sensores reales del auto.
 
 **Cómo instalarlas:** ver [`apps/README.md`](apps/README.md) o la guía de más abajo.
@@ -77,4 +77,4 @@ La central es **Intel x86**, así que elegí versiones **x86/x86_64 o "universal
 
 ---
 
-*Probado y documentado por **byferarias**. Sin garantía.*
+*Probado y documentado por **devarias**. Sin garantía.*

@@ -25,7 +25,7 @@ Necesita el permiso `WRITE_SECURE_SETTINGS`, que se otorga una vez por ADB:
 adb shell pm grant com.fer.adbwifi android.permission.WRITE_SECURE_SETTINGS
 ```
 
-## `tablero.apk` — Tablero (byferarias)
+## `tablero.apk` — Tablero (devarias)
 Relojes con datos reales del auto (agua, aceite, RPM, velocidad, nafta). Lee el `CarSensorManager` del sistema.
 Algunos sensores requieren permisos de auto que se otorgan por ADB (`android.car.permission.*`).
 
