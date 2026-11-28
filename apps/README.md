@@ -26,7 +26,7 @@ adb shell pm grant com.devarias.adbwifi android.permission.WRITE_SECURE_SETTINGS
 Relojes con datos reales del auto (agua/refrigerante, aceite, RPM, velocidad, nafta). Lee el `CarSensorManager` del sistema por reflexión. Algunos sensores piden permisos de auto (`android.car.permission.*`) que se otorgan por ADB con root.
 
 ## `jolion5g.apk` — Jolion 5 GHz · `com.devarias.jolion5g`
-Pone el hotspot JOLION en **5 GHz** en cada arranque (para Android Auto 1080p / CarPlay más fluido), sin terminal. Usa el ADB de la propia central + root hkey para fijar el código de país (el firmware OVERSEA no trae, y se pierde al reiniciar). Deja guardado 2.4 GHz como red de seguridad. Detalle e instalación en [`android-auto/README.md`, sección 5](../android-auto/README.md). Una vez por ADB:
+Pone el hotspot JOLION en **5 GHz** en cada arranque (para Android Auto 1080p / CarPlay más fluido), sin terminal. Usa el ADB de la propia central + root hkey para fijar el código de país (el firmware OVERSEA no trae, y se pierde al reiniciar). Deja guardado 2.4 GHz como red de seguridad. **Cubre lo que hacen ADB WiFi y ApFix** (reactiva ADB al arrancar y deja el hotspot persistente en 2.4 GHz), salvo cambiar SSID/clave; con CarPlay en 5 GHz todavía no está probado. Detalle e instalación en [`android-auto/README.md`, sección 5](../android-auto/README.md). Una vez por ADB:
 ```bash
 adb shell pm grant com.devarias.jolion5g android.permission.WRITE_SECURE_SETTINGS
 adb shell setprop persist.adb.tcp.port 5555
