@@ -23,10 +23,14 @@ Investigación y resultados de hacer andar **Android Auto inalámbrico** en la c
 
 [**DiAuto**](https://github.com/shihabal3amri/DiAuto) (mismo autor que DiPlay, AGPL v3) es un receptor de Android Auto que corre **en la central**. Trae libs **x86**, así que instala y corre en esta plataforma Intel.
 
+**Qué APK usar:** el DiAuto oficial anda, pero para el reloj y el 1080p ancho hacen falta dos correcciones que todavía están como PR upstream ([#91](https://github.com/shihabal3amri/DiAuto/pull/91), [#92](https://github.com/shihabal3amri/DiAuto/pull/92)). Mientras no las incorporen, hay una build con las dos en el fork **[OmOiYuMe/DiAuto — release v0.3.12-harman.1](https://github.com/OmOiYuMe/DiAuto/releases/tag/v0.3.12-harman.1)** (AGPL v3, fuente en el mismo tag). Está firmada con otra clave: desinstalá el DiAuto oficial antes de instalarla.
+
+**Configuración en un paso:** importá [`diauto-jolion-settings.json`](diauto-jolion-settings.json) en DiAuto → *Settings* → *Import settings*. Trae todo lo de abajo (no incluye teléfonos, MACs ni claves: el teléfono se empareja una vez).
+
 **Config que funciona en esta central:**
 - **Wireless Mode:** `Native`
 - **Transporte (AP Transport):** `Hotspot` (la central hostea su propio AP; el teléfono se une)
-- **Resolución:** `1920x1080` **@60 fps** (con el hotspot en 5 GHz, sección 5) · si no, `1280x720` · **Codec:** `H.264` · decoder de hardware
+- **Resolución:** `Auto` (= `1920x1080` en este panel) **@60 fps** (con el hotspot en 5 GHz, sección 5) · si no, `1280x720` · **Codec:** `H.264` · decoder de hardware
 - **Pause Other Audio During Playback:** `Always` (si no, no hay sonido — sección 6)
 - **Forced Scale (legacy scale):** desactivado
 - Instalar el APK con el truco del `sh` (igual que el resto de apps del repo)
@@ -57,7 +61,7 @@ El panel es **1920x720** (~2.67:1), pero Android Auto solo negocia resoluciones 
 1. ignora el cambio si **un solo** eje coincide con la resolución negociada (1920 = ancho de 1080p); debería ignorarlo solo si coinciden **los dos**;
 2. decide si avisarle al teléfono comparando contra su config local, no contra lo último que le mandó (en el ida y vuelta 1438→1920→1438→1920 la config local "vuelve sola" a 1920 y el último aviso al teléfono queda en 1438).
 
-Con esas dos correcciones (probadas en esta unidad) AA llena los 1920x720. Son cambios a DiAuto (AGPL v3): van upstream, no se redistribuye el APK modificado acá.
+Con esas dos correcciones (probadas en esta unidad) AA llena los 1920x720. Enviadas upstream como [PR #92](https://github.com/shihabal3amri/DiAuto/pull/92); mientras tanto, APK compilado en el [fork](https://github.com/OmOiYuMe/DiAuto/releases/tag/v0.3.12-harman.1). Como DiAuto es AGPL v3, el APK modificado no se redistribuye en este repo (MIT): se enlaza al fork, que publica la fuente exacta.
 
 ## 5. Hotspot en 5 GHz automático: app "Jolion 5 GHz"
 
