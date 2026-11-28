@@ -34,6 +34,7 @@ Investigación y resultados de hacer andar **Android Auto inalámbrico** en la c
 - **Pause Other Audio During Playback:** `Always` (si no, no hay sonido — sección 6)
 - **Forced Scale (legacy scale):** desactivado
 - Instalar el APK con el truco del `sh` (igual que el resto de apps del repo)
+- Para cambiar WiFi/Hotspot sin la terminal: [`apps/ajustes-android.apk`](../apps/README.md) abre los Ajustes de Android desde un ícono
 
 **Notas importantes de esta plataforma:**
 - La central **no puede hacer WiFi Direct** (`createGroup` → *Internal Error*). Por eso se usa el transporte **Hotspot**.

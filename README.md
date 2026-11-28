@@ -52,6 +52,8 @@ Desde **GWMV2Terminal**, abrí los Ajustes de Android:
 ```bash
 am start --user 0 com.android.settings
 ```
+> Una vez que tengas ADB, podés instalar [`apps/ajustes-android.apk`](apps/README.md) para tener un ícono que abre estos Ajustes sin pasar por la terminal.
+
 Dentro de Ajustes → **Acerca de** → tocá **7 veces** el número de compilación → entrá a **Opciones de desarrollador** → activá **Depuración USB**.
 
 > **Conclusión importante:** en esta central la Depuración USB **se desactiva en cada arranque**. Por eso incluimos una app (`apps/adbwifi.apk`) que la reactiva de un toque.

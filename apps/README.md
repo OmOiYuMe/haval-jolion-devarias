@@ -32,9 +32,13 @@ adb shell pm grant com.devarias.jolion5g android.permission.WRITE_SECURE_SETTING
 adb shell setprop persist.adb.tcp.port 5555
 ```
 
+## `ajustes-android.apk` — Ajustes Android · `com.devarias.settingsshortcut`
+Un ícono en el menú de apps que abre los **Ajustes de Android** completos (`com.android.settings`), los mismos que se abren con `am start --user 0 com.android.settings` desde GWMV2Terminal. Sirve para entrar a WiFi, Hotspot, Apps u Opciones de desarrollador sin pasar por el menú de ingeniería. No pide permisos: abre los Ajustes y se cierra. Fuente en [`source/settings_shortcut`](../source/settings_shortcut).
+
 ## Desinstalar
 ```bash
 adb shell pm uninstall com.devarias.adbwifi
 adb shell pm uninstall com.devarias.tablero
 adb shell pm uninstall com.devarias.jolion5g
+adb shell pm uninstall com.devarias.settingsshortcut
 ```
