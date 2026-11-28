@@ -13,7 +13,8 @@ Investigación y resultados de hacer andar **Android Auto inalámbrico** en la c
 | Android Auto **inalámbrico** | ✅ Funciona (vía DiAuto) |
 | Touch correcto | ✅ Funciona (con un ajuste) |
 | Ocultar el reloj/card del OEM | ✅ Funciona (parche app-level del bit `0x8`) |
-| Pantalla completa **ancha** (sin barras negras) | ⚠️ En prueba: necesita el hotspot en 5 GHz (ver sección 4) |
+| Pantalla completa **ancha** (1920x720, sin barras negras) | ✅ Funciona: 1080p + hotspot en 5 GHz (secciones 4 y 5) |
+| Hotspot en 5 GHz automático al arrancar | ✅ App **Jolion 5 GHz** (sección 5) |
 | Datos del motor (Tablero) | ⚠️ Parcial (agua, velocidad, encendido) |
 
 ---
@@ -25,7 +26,8 @@ Investigación y resultados de hacer andar **Android Auto inalámbrico** en la c
 **Config que funciona en esta central:**
 - **Wireless Mode:** `Native`
 - **Transporte (AP Transport):** `Hotspot` (la central hostea su propio AP; el teléfono se une)
-- **Resolución:** `1280x720` · **FPS:** `60` · **Codec:** `H.264` · decoder de hardware
+- **Resolución:** `1920x1080` (con el hotspot en 5 GHz, sección 5) · si no, `1280x720` · **Codec:** `H.264` · decoder de hardware
+- **Forced Scale (legacy scale):** desactivado
 - Instalar el APK con el truco del `sh` (igual que el resto de apps del repo)
 
 **Notas importantes de esta plataforma:**
@@ -44,15 +46,47 @@ La central reserva un tercio derecho para una **card del sistema** (reloj), vía
 
 Reportado a DiAuto como feature + se verificó que **funciona en A01H** aplicando el bit en la projection activity. Hay que **re-aplicarlo con un pequeño delay** tras conectar (la card del sistema se dibuja después), si no queda el reloj hasta hacer home + reentrar. El fix fue enviado como PR a DiAuto (bit `0x8` + re-aplicación con delay): https://github.com/shihabal3amri/DiAuto/pull/91
 
-## 4. El límite de la pantalla ancha (importante)
+## 4. Pantalla ancha real (1920x720)
 
-El panel es **1920x720** (ultra-wide ~2.67:1), pero Android Auto solo negocia resoluciones **16:9** (480p/720p/1080p). Para llenar el ancho hace falta el codec **1920x1080 + margin_height 360** (área visible 1920x720). DiAuto ya calcula esos márgenes solo.
+El panel es **1920x720** (~2.67:1), pero Android Auto solo negocia resoluciones **16:9** (480p/720p/1080p). Para llenar el ancho se pide **1920x1080 + margin_height 360**: el teléfono dibuja solo la franja central de 1920x720. DiAuto ya calcula esos márgenes solo.
 
-**Por qué 1080p "se cae":** en todos los intentos (H.264 hw, ffmpeg, H.265) pasa lo mismo: se arma la sesión y el **teléfono cierra la conexión antes de mandar un solo frame**. No es el decoder: es el comportamiento que el propio autor de DiAuto documentó en `VideoStarvationPolicy.kt` — sobre un hotspot de **2.4 GHz** el teléfono no se anima a mandar 1080p y corta; en **5 GHz** sí aguanta.
+**Por qué 1080p "se caía":** se armaba la sesión y el **teléfono cerraba la conexión antes de mandar un frame**. No era el decoder: sobre un hotspot de **2.4 GHz** el teléfono no se anima a mandar 1080p (lo documenta el propio DiAuto en `VideoStarvationPolicy.kt`). En **5 GHz** aguanta → ver sección 5.
 
-**El problema:** el hotspot de esta central queda en 2.4 GHz porque el firmware no trae **código de país** y Android no levanta un AP en 5 GHz sin él. Con root se puede fijar el país (`setCountryCode` del servicio WiFi corriendo como `system`, igual que el ApFix) y pasar el hotspot a 5 GHz canal 36. **Esto está en prueba**; si funciona, AA en 1080p llenaría el ancho real del panel. Mientras tanto, lo estable es **720p (16:9, con barras negras a los costados)**.
+**Por qué después se veía chico en el centro (con el touch a pantalla completa):** al conectar, la card del reloj todavía está y la superficie mide 1438x720; DiAuto le manda al teléfono márgenes para 1438 de ancho. Cuando la card se oculta (bit `0x8`) la superficie vuelve a 1920, pero DiAuto no le re-avisa al teléfono, que sigue dibujando angosto. Son dos detalles de `HeadUnitScreenConfig.updateSurfaceDimensions` / `AapProjectionActivity.onSurfaceChanged`:
+1. ignora el cambio si **un solo** eje coincide con la resolución negociada (1920 = ancho de 1080p); debería ignorarlo solo si coinciden **los dos**;
+2. decide si avisarle al teléfono comparando contra su config local, no contra lo último que le mandó (en el ida y vuelta 1438→1920→1438→1920 la config local "vuelve sola" a 1920 y el último aviso al teléfono queda en 1438).
 
-## 5. Datos del motor (Tablero)
+Con esas dos correcciones (probadas en esta unidad) AA llena los 1920x720. Son cambios a DiAuto (AGPL v3): van upstream, no se redistribuye el APK modificado acá.
+
+## 5. Hotspot en 5 GHz automático: app "Jolion 5 GHz"
+
+**El problema:** el firmware OVERSEA no trae **código de país** y Android no levanta un AP en 5 GHz sin país (por eso Harman/ApFix lo dejan en 2.4). El país lo puede fijar solo un proceso **system** (`setCountryCode`) y **se pierde al reiniciar**. Si se guarda la banda en 5 GHz y se reinicia, **el hotspot no levanta**.
+
+**La app** ([`apps/jolion5g.apk`](../apps/jolion5g.apk), fuente en [`source/jolion5g`](../source/jolion5g)) lo resuelve sola en cada arranque (o al tocar su ícono):
+1. Se conecta al **ADB de la propia central** (`127.0.0.1:5555`, sin autorización en este firmware). Si no responde, apaga/prende la depuración (`adb_enabled`, igual que el botón ADB WiFi: la central la apaga en cada arranque).
+2. Activa **root** con el hkey y, con `CountryFix` (incluido), fija país **AR**, guarda banda **5 GHz** y apaga el hotspot.
+3. **La app** prende el hotspot (permiso "modificar ajustes"). Ojo: al apagar el AP el sistema mata con `SIGKILL` todo proceso suelto lanzado por ADB, por eso no se puede prender desde ADB.
+4. Vuelve a **guardar 2.4 GHz** (sin cortar el AP que ya está en 5 GHz): si algún arranque falla, el hotspot igual levanta en 2.4. Si 5 GHz no levanta, lo prende en 2.4.
+
+Por eso en Ajustes → Hotspot se ve "2.4 GHz": es lo **guardado**; lo que está al aire es 5 GHz (se ve en el teléfono, en los detalles de la red).
+
+Sirve igual para **CarPlay inalámbrico** (DiPlay) sobre el mismo hotspot.
+
+**Instalación (una vez, con ADB):**
+```bash
+# instalar con el truco del sh (ver apps/README.md), y después:
+adb shell pm grant com.devarias.jolion5g android.permission.WRITE_SECURE_SETTINGS
+adb shell setprop persist.adb.tcp.port 5555     # ADB por red persistente (lo usa la app)
+```
+Abrila una vez a mano. Desde ahí, en cada arranque JOLION aparece solo en 5 GHz (~30-50 s después de que bootea Android).
+
+> ⚠️ `persist.adb.tcp.port` deja ADB (con root vía hkey) accesible para cualquiera conectado al hotspot JOLION. Está protegido por la clave del hotspot; usá una clave buena. Para sacarlo: `adb shell setprop persist.adb.tcp.port ""`.
+
+## 6. Sin sonido en AA (en prueba)
+
+Causa probable, vista en los logs: DiAuto, en modo **"Pause Other Audio During Playback = Automatic"**, no pide el foco de audio si ve un enlace de **audio Bluetooth** activo (normalmente el mismo teléfono). En la Harman el amplificador solo suena para quien tiene el foco → AA "reproduce" pero no se oye. Soluciones: poner esa opción en **Always**, o en el teléfono desactivar **"Audio multimedia"** en el Bluetooth del auto (las llamadas siguen por BT; el audio de AA va por WiFi).
+
+## 7. Datos del motor (Tablero)
 
 Con **root** (método hkey, ver sección de root del repo) + la app Tablero: de los 8 permisos de auto, `pm grant` solo otorga los de protección "runtime" (**CAR_SPEED**, **CAR_MILEAGE**); los otros 6 son "firma" y no se pueden sin app privilegiada. Resultado real en esta unidad HEV:
 
@@ -65,6 +99,6 @@ Para el resto haría falta una app privilegiada (DiMagisk).
 
 ## Conclusión
 
-Con DiAuto se logra **Android Auto inalámbrico estable** en la Harman gwmv2, con touch correcto y el reloj ocultable. La pantalla ancha real depende de poner el hotspot en 5 GHz (en prueba). Los sensores privilegiados necesitan una app de sistema, que es el camino del **AA nativo vía DiMagisk** (de [DymOK93](https://github.com/DymOK93/DiMagisk)), pendiente de validar por firmware.
+Con DiAuto se logra **Android Auto inalámbrico estable** en la Harman gwmv2, con touch correcto y el reloj ocultable. Con el hotspot en 5 GHz (app Jolion 5 GHz) y los dos ajustes de márgenes en DiAuto, AA llena el panel ancho de 1920x720. Los sensores privilegiados necesitan una app de sistema, que es el camino del **AA nativo vía DiMagisk** (de [DymOK93](https://github.com/DymOK93/DiMagisk)), pendiente de validar por firmware.
 
 *Investigado en comunidad. El código de los fixes de video/fullscreen pertenece a DiAuto (AGPL v3) — se contribuye upstream, no se redistribuye modificado acá.*
