@@ -26,7 +26,8 @@ Investigación y resultados de hacer andar **Android Auto inalámbrico** en la c
 **Config que funciona en esta central:**
 - **Wireless Mode:** `Native`
 - **Transporte (AP Transport):** `Hotspot` (la central hostea su propio AP; el teléfono se une)
-- **Resolución:** `1920x1080` (con el hotspot en 5 GHz, sección 5) · si no, `1280x720` · **Codec:** `H.264` · decoder de hardware
+- **Resolución:** `1920x1080` **@60 fps** (con el hotspot en 5 GHz, sección 5) · si no, `1280x720` · **Codec:** `H.264` · decoder de hardware
+- **Pause Other Audio During Playback:** `Always` (si no, no hay sonido — sección 6)
 - **Forced Scale (legacy scale):** desactivado
 - Instalar el APK con el truco del `sh` (igual que el resto de apps del repo)
 
@@ -82,9 +83,9 @@ Abrila una vez a mano. Desde ahí, en cada arranque JOLION aparece solo en 5 GHz
 
 > ⚠️ `persist.adb.tcp.port` deja ADB (con root vía hkey) accesible para cualquiera conectado al hotspot JOLION. Está protegido por la clave del hotspot; usá una clave buena. Para sacarlo: `adb shell setprop persist.adb.tcp.port ""`.
 
-## 6. Sin sonido en AA (en prueba)
+## 6. Sin sonido en AA
 
-Causa probable, vista en los logs: DiAuto, en modo **"Pause Other Audio During Playback = Automatic"**, no pide el foco de audio si ve un enlace de **audio Bluetooth** activo (normalmente el mismo teléfono). En la Harman el amplificador solo suena para quien tiene el foco → AA "reproduce" pero no se oye. Soluciones: poner esa opción en **Always**, o en el teléfono desactivar **"Audio multimedia"** en el Bluetooth del auto (las llamadas siguen por BT; el audio de AA va por WiFi).
+DiAuto, en modo **"Pause Other Audio During Playback = Automatic"**, no pide el foco de audio si ve un enlace de **audio Bluetooth** activo (normalmente el mismo teléfono). En la Harman el amplificador solo suena para quien tiene el foco → AA "reproduce" pero no se oye. **Solución (probada):** poner esa opción en **Always**. Alternativa si con Always la música se corta a los segundos: dejarla en Automatic y en el teléfono desactivar **"Audio multimedia"** en el Bluetooth del auto (las llamadas siguen por BT; el audio de AA va por WiFi).
 
 ## 7. Datos del motor (Tablero)
 
