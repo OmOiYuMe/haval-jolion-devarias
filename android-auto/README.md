@@ -13,7 +13,7 @@ Investigación y resultados de hacer andar **Android Auto inalámbrico** en la c
 | Android Auto **inalámbrico** | ✅ Funciona (vía DiAuto) |
 | Touch correcto | ✅ Funciona (con un ajuste) |
 | Ocultar el reloj/card del OEM | ✅ Funciona (parche app-level del bit `0x8`) |
-| Pantalla completa **ancha** (sin barras negras) | ⛔ No por software (límite de decoder) → AA nativo / DiMagisk |
+| Pantalla completa **ancha** (sin barras negras) | ⚠️ En prueba: necesita el hotspot en 5 GHz (ver sección 4) |
 | Datos del motor (Tablero) | ⚠️ Parcial (agua, velocidad, encendido) |
 
 ---
@@ -46,12 +46,11 @@ Reportado a DiAuto como feature + se verificó que **funciona en A01H** aplicand
 
 ## 4. El límite de la pantalla ancha (importante)
 
-El panel es **1920x720** (ultra-wide ~2.67:1), pero Android Auto solo negocia resoluciones **16:9** (480p/720p/1080p). Para llenar el ancho haría falta el codec **1920x1080 + margin_height 360** (área visible 1920x720) — y ahí está el muro:
+El panel es **1920x720** (ultra-wide ~2.67:1), pero Android Auto solo negocia resoluciones **16:9** (480p/720p/1080p). Para llenar el ancho hace falta el codec **1920x1080 + margin_height 360** (área visible 1920x720). DiAuto ya calcula esos márgenes solo.
 
-- **1080p H.264 (hw y sw/ffmpeg):** el decoder crashea.
-- **1080p H.265 (hw, `OMX.Intel.hw_vd.h265`):** el decoder reporta soporte, pero la sesión muere al primer frame (`Dropped Flag 11 packet` + `system_app_wtf`) — parece un bug de manejo del stream HEVC.
+**Por qué 1080p "se cae":** en todos los intentos (H.264 hw, ffmpeg, H.265) pasa lo mismo: se arma la sesión y el **teléfono cierra la conexión antes de mandar un solo frame**. No es el decoder: es el comportamiento que el propio autor de DiAuto documentó en `VideoStarvationPolicy.kt` — sobre un hotspot de **2.4 GHz** el teléfono no se anima a mandar 1080p y corta; en **5 GHz** sí aguanta.
 
-El **AA nativo del OEM sí renderiza ancho en el mismo hardware**, así que el hardware da — el pipeline nativo (DiMagisk) o un fix del path HEVC de DiAuto son los caminos. Con DiAuto, lo máximo estable es **720p (16:9, con barras negras a los costados)**.
+**El problema:** el hotspot de esta central queda en 2.4 GHz porque el firmware no trae **código de país** y Android no levanta un AP en 5 GHz sin él. Con root se puede fijar el país (`setCountryCode` del servicio WiFi corriendo como `system`, igual que el ApFix) y pasar el hotspot a 5 GHz canal 36. **Esto está en prueba**; si funciona, AA en 1080p llenaría el ancho real del panel. Mientras tanto, lo estable es **720p (16:9, con barras negras a los costados)**.
 
 ## 5. Datos del motor (Tablero)
 
@@ -66,6 +65,6 @@ Para el resto haría falta una app privilegiada (DiMagisk).
 
 ## Conclusión
 
-Con DiAuto se logra **Android Auto inalámbrico estable** en la Harman gwmv2, con touch correcto y el reloj ocultable. Lo que **no** se puede por software —pantalla ancha real y los sensores privilegiados— converge en el **AA nativo vía DiMagisk** (de [DymOK93](https://github.com/DymOK93/DiMagisk)), pendiente de validar por firmware.
+Con DiAuto se logra **Android Auto inalámbrico estable** en la Harman gwmv2, con touch correcto y el reloj ocultable. La pantalla ancha real depende de poner el hotspot en 5 GHz (en prueba). Los sensores privilegiados necesitan una app de sistema, que es el camino del **AA nativo vía DiMagisk** (de [DymOK93](https://github.com/DymOK93/DiMagisk)), pendiente de validar por firmware.
 
 *Investigado en comunidad. El código de los fixes de video/fullscreen pertenece a DiAuto (AGPL v3) — se contribuye upstream, no se redistribuye modificado acá.*
