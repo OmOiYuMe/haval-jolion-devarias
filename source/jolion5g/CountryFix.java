@@ -14,6 +14,7 @@ import java.lang.reflect.Method;
 public class CountryFix {
     public static void main(String[] a) {
         String mode = a.length > 0 ? a[0] : "get";
+        if (mode.equals("diauto") || mode.equals("diplay")) { receiver(a); return; } // como root
         try {
             android.system.Os.setuid(1000); // root -> system (CONNECTIVITY_INTERNAL)
             IBinder b = (IBinder) Class.forName("android.os.ServiceManager")
@@ -30,6 +31,30 @@ public class CountryFix {
                 cm("startTethering").invoke(cmObj(), 0, new android.os.ResultReceiver(null), false, "android");
                 int st = waitAp(wifi, 13, 20000);
                 System.out.println("estado AP " + st + (st == 13 ? " OK" : " FALLO"));
+                return;
+            }
+            if (mode.equals("show") || mode.equals("creds")) {
+                android.net.wifi.WifiConfiguration cur =
+                    (android.net.wifi.WifiConfiguration) find(wifi, "getWifiApConfiguration").invoke(wifi);
+                if (cur == null) throw new RuntimeException("sin config de hotspot");
+                if (mode.equals("show")) {
+                    System.out.println("ssid=" + cur.SSID);
+                    System.out.println("pass=" + cur.preSharedKey);
+                    return;
+                }
+                // creds SSID CLAVE: cambia nombre y clave (WPA2), conserva banda/canal y campos de Harman
+                if (a.length < 3) throw new RuntimeException("uso: creds SSID CLAVE");
+                String ssid = a[1], pass = a[2];
+                if (ssid.isEmpty() || ssid.length() > 32) throw new RuntimeException("SSID de 1 a 32 caracteres");
+                if (pass.length() < 8 || pass.length() > 63) throw new RuntimeException("clave de 8 a 63 caracteres");
+                android.net.wifi.WifiConfiguration n = (android.net.wifi.WifiConfiguration)
+                    android.net.wifi.WifiConfiguration.class.getConstructor(android.net.wifi.WifiConfiguration.class).newInstance(cur);
+                n.SSID = ssid;
+                n.preSharedKey = pass;
+                n.allowedKeyManagement.clear();
+                n.allowedKeyManagement.set(4); // KeyMgmt.WPA2_PSK
+                setApConfig(wifi, n);
+                System.out.println("creds OK ssid=" + ssid);
                 return;
             }
             if (mode.equals("state")) { System.out.println("estado AP " + find(wifi, "getWifiApEnabledState").invoke(wifi)); return; }
@@ -99,6 +124,52 @@ public class CountryFix {
             st = restartTethering(wifi);
             System.out.println((st == 13 ? "OK" : "FALLO") + " hotspot en 2.4 GHz (estado " + st + ")");
         }
+    }
+
+    /**
+     * Copia la red del hotspot a los campos de una app receptora, que los priorizan sobre la config
+     * del sistema (si quedan con la clave vieja, el teléfono no conecta).
+     *   diauto SSID CLAVE [check]  -> DiAuto: settings.xml hotspot-ssid / hotspot-password
+     *   diplay SSID CLAVE [check]  -> DiPlay: xcertplay_airplay.xml manual_hotspot_ssid / _passphrase
+     *                                 (solo si DiPlay ya tiene hotspot manual configurado)
+     * "check" solo compara. Para escribir, la app tiene que estar detenida (am force-stop).
+     * Corre como root: los datos de esas apps no son accesibles para system.
+     */
+    static void receiver(String[] a) {
+        boolean diplay = a[0].equals("diplay");
+        String f = diplay
+            ? "/data/data/com.shilapi.xcertplay/shared_prefs/xcertplay_airplay.xml"
+            : "/data/data/com.andrerinas.headunitrevived/shared_prefs/settings.xml";
+        String kSsid = diplay ? "manual_hotspot_ssid" : "hotspot-ssid";
+        String kPass = diplay ? "manual_hotspot_passphrase" : "hotspot-password";
+        String tag = a[0];
+        try {
+            java.io.File file = new java.io.File(f);
+            if (!file.exists()) { System.out.println(tag + ": no instalado o sin config"); return; }
+            String x = new String(java.nio.file.Files.readAllBytes(file.toPath()), "UTF-8");
+            if (diplay && !x.contains("name=\"" + kSsid + "\"")) { System.out.println(tag + ": sin hotspot manual"); return; }
+            String y = putString(putString(x, kSsid, a[1]), kPass, a[2]);
+            if (a.length > 3 && a[3].equals("check")) {
+                System.out.println(tag + (y.equals(x) ? " igual" : " distinto"));
+                return;
+            }
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(file)) { o.write(y.getBytes("UTF-8")); }
+            System.out.println(tag + " OK");
+        } catch (Throwable t) {
+            System.out.println(tag + " ERROR " + t);
+        }
+    }
+
+    static String putString(String xml, String name, String value) {
+        String v = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace("\"", "&quot;").replace("'", "&apos;");
+        String line = "<string name=\"" + name + "\">" + v + "</string>";
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile(
+            "<string name=\"" + java.util.regex.Pattern.quote(name) + "\"(?:\\s*/>|>[^<]*</string>)");
+        java.util.regex.Matcher m = p.matcher(xml);
+        if (m.find()) return xml.substring(0, m.start()) + line + xml.substring(m.end());
+        int end = xml.lastIndexOf("</map>");
+        return xml.substring(0, end) + "    " + line + "\n" + xml.substring(end);
     }
 
     static Object cmObj() throws Throwable {

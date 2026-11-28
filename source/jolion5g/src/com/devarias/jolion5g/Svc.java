@@ -20,7 +20,13 @@ public class Svc extends Service {
         new Thread(() -> {
             Work w = new Work(this, s -> Log.i("Jolion5G", s));
             try { w.waitAp(Work.AP_ENABLED, 2000); } catch (InterruptedException ignored) { }
-            w.run(3000);
+            // Al bootear la central apaga la depuración por su cuenta y puede cortar la conexión ADB
+            // a mitad de camino (Broken pipe). Todos los pasos se pueden repetir: reintentar.
+            for (int i = 1; i <= 3; i++) {
+                if (w.run(3000)) break;
+                Log.i("Jolion5G", "Intento " + i + " falló, reintento en 5 s");
+                try { Thread.sleep(5000); } catch (InterruptedException ignored) { }
+            }
             stopForeground(true);
             stopSelf();
         }).start();

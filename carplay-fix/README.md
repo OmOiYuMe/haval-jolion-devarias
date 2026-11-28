@@ -11,7 +11,7 @@ La central soporta CarPlay inalámbrico, pero **el hotspot del auto (SoftAP) no 
 Harman dejó el hotspot configurado en **5 GHz**, y este firmware (OVERSEA) **no trae "código de país"**. El sistema **exige país para armar un hotspot en 5 GHz** → como está vacío, **aborta** y el hotspot nunca arranca.
 El `wifi_country_code` de los Ajustes **no sirve** para esto (lo probamos): el país solo lo toma de la SIM (no hay) o de una propiedad de fábrica que viene vacía.
 
-> **Alternativa automática:** la app [Jolion 5 GHz](../android-auto/README.md#5-hotspot-en-5-ghz-automático-app-jolion-5-ghz) fija el país en cada arranque y levanta el hotspot en **5 GHz**, dejando 2.4 GHz guardado igual que este parche. No cambia SSID/clave (hacelo desde Ajustes → Hotspot si DiPlay los necesita) y con CarPlay todavía no está probada.
+> **Alternativa automática:** la app [Jolion 5 GHz](../android-auto/README.md#5-hotspot-en-5-ghz-automático-app-jolion-5-ghz) fija el país en cada arranque y levanta el hotspot en **5 GHz**, dejando 2.4 GHz guardado igual que este parche. En vez de una clave fija, pone una aleatoria (o la que elijas) y la copia sola a DiPlay si tiene hotspot manual configurado. Con CarPlay todavía no está probada.
 
 ## El parche que lo hace andar
 **Pasar el hotspot de 5 GHz a 2.4 GHz** (`apBand = 0`). En 2.4 GHz **no se pide país**, así que el hotspot levanta y CarPlay engancha.

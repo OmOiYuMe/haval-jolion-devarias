@@ -72,12 +72,17 @@ Con esas dos correcciones (probadas en esta unidad) AA llena los 1920x720. Envia
 2. Activa **root** con el hkey y, con `CountryFix` (incluido), fija país **AR**, guarda banda **5 GHz** y apaga el hotspot.
 3. **La app** prende el hotspot (permiso "modificar ajustes"). Ojo: al apagar el AP el sistema mata con `SIGKILL` todo proceso suelto lanzado por ADB, por eso no se puede prender desde ADB.
 4. Vuelve a **guardar 2.4 GHz** (sin cortar el AP que ya está en 5 GHz): si algún arranque falla, el hotspot igual levanta en 2.4. Si 5 GHz no levanta, lo prende en 2.4.
+5. Al arrancar, si algo corta la conexión ADB a mitad de camino (la central apaga la depuración por su cuenta mientras bootea), **reintenta hasta 3 veces**.
+
+**Nombre y clave del hotspot:** con ADB por red abierto (ver abajo), la clave del hotspot es lo único que protege la central, así que la app **nunca usa una clave fija**. La primera vez que la abrís genera una aleatoria legible (tipo `jolion-kbsr-vnxy-tqnh`, ~55 bits) y la muestra arriba en verde; con **Cambiar red** ponés la tuya (mejor larga que rebuscada: 14+ caracteres). No usar claves derivadas del VIN/serie: son públicas o casi.
+
+**DiAuto y DiPlay se actualizan solos:** los dos guardan su propia copia del SSID/clave del hotspot y la **priorizan** sobre la del sistema (si queda la vieja, el teléfono no conecta). En cada corrida la app compara y, si difiere, detiene esa app y reescribe sus campos (con root). DiAuto: `hotspot-ssid`/`hotspot-password`. DiPlay: `manual_hotspot_ssid`/`manual_hotspot_passphrase`, solo si DiPlay ya tiene hotspot manual configurado. Probado con DiAuto (cambio de clave → AA reconecta sin tocar nada); con DiPlay solo está probado el caso "no instalado". DiPlay también guarda banda/canal del hotspot manual, que la app no toca.
 
 Por eso en Ajustes → Hotspot se ve "2.4 GHz": es lo **guardado**; lo que está al aire es 5 GHz (se ve en el teléfono, en los detalles de la red).
 
 **Qué cubre de lo que ya había en el repo:**
 - **ADB WiFi** (`adbwifi.apk`): al arrancar, si ADB no responde, la app apaga/prende la depuración igual que el botón, así que ADB por red queda activo después de cada reinicio. Diferencia: abrirla a mano *solo* para reactivar ADB también reinicia el hotspot (unos segundos sin WiFi) y deja adbd como root hasta el próximo reinicio. Para eso, el botón ADB WiFi sigue siendo lo más liviano.
-- **ApFix** (`carplay-fix/`): en cada corrida deja **guardado 2.4 GHz** (lo mismo que hace ApFix, persistente) y además sube a 5 GHz durante la sesión. Lo que **no** hace es cambiar SSID/clave (ApFix los fija para DiPlay): conserva los que tenga el hotspot, que se cambian desde Ajustes → Hotspot.
+- **ApFix** (`carplay-fix/`): en cada corrida deja **guardado 2.4 GHz** (lo mismo que hace ApFix, persistente) y además sube a 5 GHz durante la sesión. SSID/clave: en vez de fijarlos como ApFix (`jolionCP`/`carplay123`, pública), genera una clave aleatoria o usa la que elijas, y la copia sola a DiAuto/DiPlay.
 
 Debería servir igual para **CarPlay inalámbrico** (DiPlay) sobre el mismo hotspot, ahora en 5 GHz, pero **no está probado con CarPlay** (esta unidad se probó con Android).
 
@@ -87,9 +92,9 @@ Debería servir igual para **CarPlay inalámbrico** (DiPlay) sobre el mismo hots
 adb shell pm grant com.devarias.jolion5g android.permission.WRITE_SECURE_SETTINGS
 adb shell setprop persist.adb.tcp.port 5555     # ADB por red persistente (lo usa la app)
 ```
-Abrila una vez a mano. Desde ahí, en cada arranque JOLION aparece solo en 5 GHz (~30-50 s después de que bootea Android).
+Abrila una vez a mano (ahí genera la clave nueva: anotala o cambiala). Desde ahí, en cada arranque JOLION aparece solo en 5 GHz (~30-50 s después de que bootea Android).
 
-> ⚠️ `persist.adb.tcp.port` deja ADB (con root vía hkey) accesible para cualquiera conectado al hotspot JOLION. Está protegido por la clave del hotspot; usá una clave buena. Para sacarlo: `adb shell setprop persist.adb.tcp.port ""`.
+> ⚠️ `persist.adb.tcp.port` deja ADB (con root vía hkey) accesible para cualquiera conectado al hotspot JOLION. Está protegido por la clave del hotspot: por eso la app genera una aleatoria y no trae ninguna por defecto. Para sacarlo: `adb shell setprop persist.adb.tcp.port ""`.
 
 ## 6. Sin sonido en AA
 
