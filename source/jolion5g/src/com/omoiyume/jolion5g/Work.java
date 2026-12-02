@@ -1,4 +1,4 @@
-package com.devarias.jolion5g;
+package com.omoiyume.jolion5g;
 
 import android.content.Context;
 import android.net.wifi.WifiManager;
@@ -49,7 +49,7 @@ class Work {
             log.line("Conectando a ADB local...");
             adb = connect(adbWaitMs);
             if (adb == null && restartAdb()) {
-                // Igual que el botón ADB WiFi de devarias: apagar/prender la depuración reinicia adbd,
+                // Igual que el botón ADB WiFi: apagar/prender la depuración reinicia adbd,
                 // y al arrancar toma persist.adb.tcp.port (al bootear a veces no lo toma).
                 log.line("Reiniciando ADB...");
                 adb = connect(20000);

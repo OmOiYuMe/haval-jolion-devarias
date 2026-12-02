@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.devarias.settingsshortcut"
+    package="com.omoiyume.settingsshortcut"
     android:versionCode="3" android:versionName="1.2">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="27"/>
     <application android:label="@string/app_name" android:allowBackup="false">

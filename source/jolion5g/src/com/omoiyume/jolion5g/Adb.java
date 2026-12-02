@@ -1,4 +1,4 @@
-package com.devarias.jolion5g;
+package com.omoiyume.jolion5g;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;

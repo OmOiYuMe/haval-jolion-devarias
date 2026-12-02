@@ -1,4 +1,4 @@
-package com.devarias.jolion5g;
+package com.omoiyume.jolion5g;
 
 import android.app.Activity;
 import android.app.AlertDialog;

@@ -1,4 +1,4 @@
-package com.devarias.settingsshortcut;
+package com.omoiyume.settingsshortcut;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;

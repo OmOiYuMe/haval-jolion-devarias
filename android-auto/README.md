@@ -90,7 +90,7 @@ También es el fix de **CarPlay inalámbrico** (DiPlay) sobre el mismo hotspot, 
 **Instalación (una vez, con ADB):**
 ```bash
 # instalar con el truco del sh (ver apps/README.md), y después:
-adb shell pm grant com.devarias.jolion5g android.permission.WRITE_SECURE_SETTINGS
+adb shell pm grant com.omoiyume.jolion5g android.permission.WRITE_SECURE_SETTINGS
 adb shell setprop persist.adb.tcp.port 5555     # ADB por red persistente (lo usa la app)
 ```
 Abrila una vez a mano (ahí genera la clave nueva: anotala o cambiala). Desde ahí, en cada arranque JOLION aparece solo en 5 GHz (~30-50 s después de que bootea Android).

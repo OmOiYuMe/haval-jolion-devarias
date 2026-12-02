@@ -1,4 +1,4 @@
-package com.devarias.jolion5g;
+package com.omoiyume.jolion5g;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
