@@ -85,7 +85,7 @@ Por eso en Ajustes → Hotspot se ve "2.4 GHz": es lo **guardado**; lo que está
 - **ADB WiFi** (`adbwifi.apk`): al arrancar, si ADB no responde, la app apaga/prende la depuración igual que el botón, así que ADB por red queda activo después de cada reinicio. Diferencia: abrirla a mano *solo* para reactivar ADB también reinicia el hotspot (unos segundos sin WiFi) y deja adbd como root hasta el próximo reinicio. Para eso, el botón ADB WiFi sigue siendo lo más liviano.
 - **ApFix** (`carplay-fix/`): en cada corrida deja **guardado 2.4 GHz** (lo mismo que hace ApFix, persistente) y además sube a 5 GHz durante la sesión. SSID/clave: en vez de fijarlos como ApFix (`jolionCP`/`carplay123`, pública), genera una clave aleatoria o usa la que elijas, y la copia sola a DiAuto/DiPlay.
 
-Debería servir igual para **CarPlay inalámbrico** (DiPlay) sobre el mismo hotspot, ahora en 5 GHz, pero **no está probado con CarPlay** (esta unidad se probó con Android).
+También es el fix de **CarPlay inalámbrico** (DiPlay) sobre el mismo hotspot, ahora en 5 GHz: reemplaza al ApFix de 2.4 GHz.
 
 **Instalación (una vez, con ADB):**
 ```bash

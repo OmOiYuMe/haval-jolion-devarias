@@ -11,9 +11,12 @@ La central soporta CarPlay inalámbrico, pero **el hotspot del auto (SoftAP) no 
 Harman dejó el hotspot configurado en **5 GHz**, y este firmware (OVERSEA) **no trae "código de país"**. El sistema **exige país para armar un hotspot en 5 GHz** → como está vacío, **aborta** y el hotspot nunca arranca.
 El `wifi_country_code` de los Ajustes **no sirve** para esto (lo probamos): el país solo lo toma de la SIM (no hay) o de una propiedad de fábrica que viene vacía.
 
-> **Alternativa automática:** la app [Jolion 5 GHz](../android-auto/README.md#5-hotspot-en-5-ghz-automático-app-jolion-5-ghz) fija el país en cada arranque y levanta el hotspot en **5 GHz**, dejando 2.4 GHz guardado igual que este parche. En vez de una clave fija, pone una aleatoria (o la que elijas) y la copia sola a DiPlay si tiene hotspot manual configurado. Con CarPlay todavía no está probada.
+## La solución actual: app Jolion 5 GHz
+La app [Jolion 5 GHz](../android-auto/README.md#5-hotspot-en-5-ghz-automático-app-jolion-5-ghz) ataca la causa de frente: **fija el país en cada arranque** y levanta el hotspot en **5 GHz** (más fluido que 2.4 GHz), dejando 2.4 GHz guardado como red de seguridad. En vez de una clave fija, pone una aleatoria (o la que elijas) y la copia sola a DiPlay si tiene hotspot manual configurado. Instalación en el link. **Es lo recomendado.**
 
-## El parche que lo hace andar
+Lo que sigue (ApFix, 2.4 GHz) es el **método manual anterior**. Queda documentado porque explica la causa y sirve si no querés dejar ADB por red abierto, que Jolion 5 GHz necesita.
+
+## El parche anterior: pasar a 2.4 GHz
 **Pasar el hotspot de 5 GHz a 2.4 GHz** (`apBand = 0`). En 2.4 GHz **no se pide país**, así que el hotspot levanta y CarPlay engancha.
 
 Esto lo hace el programita `ApFix` (en esta carpeta), que corre con **root** y cambia la banda de forma **limpia y persistente** (conserva el resto de la config de Harman y sobrevive reinicios). Es **reversible** (`restore5g`).
@@ -52,7 +55,7 @@ Instalá [DiPlay](https://github.com/shihabal3amri/DiPlay) (APK x86_64/universal
 La central tiene **una sola radio WiFi**. Si DiPlay queda en modo "auto" reintentando el hotspot cada pocos segundos, **se pelea con el WiFi normal** y el módulo se prende y apaga solo. Conclusión: dejá DiPlay en modo **manual / opt-in** (que **no** reintente el tethering solo), y lo activás vos cuando vas a usar CarPlay. Así deja de cortarse.
 
 ## Resultado
-**Funciona.** En casa o zonas con mucho WiFi va **más lento** (2.4 GHz se satura); andando en la calle va **más fluido**. Es la misma pantalla de CarPlay de Apple.
+**Funciona.** Con ApFix (2.4 GHz), en casa o zonas con mucho WiFi va **más lento** porque 2.4 GHz se satura; andando en la calle va **más fluido**. Con Jolion 5 GHz se evita esa saturación. Es la misma pantalla de CarPlay de Apple.
 
 ---
 

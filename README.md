@@ -151,9 +151,9 @@ La central soporta CarPlay inalámbrico vía la app open-source [**DiPlay**](htt
 2. `SoftApManager.startSoftAp` **aborta** si `apBand==1` y el país está vacío: *"Invalid country code, required for setting up soft ap in 5GHz"*.
 3. El país solo sale de la SIM (no hay) o de `ro.boot.wificountrycode` (vacío en el build OVERSEA). El `wifi_country_code` de Settings **no se usa**.
 
-**Conclusión / fix:** pasar el hotspot a **2.4 GHz** (`apBand=0`) → no hay chequeo de país → el AP levanta y CarPlay engancha. El código que lo hace limpio y reversible está en [`carplay-fix/`](carplay-fix/README.md). Anda; en zonas con mucho WiFi va más lento por saturación, en la calle más fluido.
+**El fix: app [Jolion 5 GHz](apps/README.md)** (detalle en el punto 8). En cada arranque fija el código de país, levanta el hotspot en **5 GHz** (más rápido y sin la saturación de 2.4 GHz) y deja guardado 2.4 GHz como red de seguridad por si algo falla. Pone una clave aleatoria al hotspot (o la que elijas) y la copia sola a DiPlay. Sin terminal ni pasos manuales después de instalarla.
 
-> **Alternativa automática:** la app **Jolion 5 GHz** (punto 8) levanta el hotspot en **5 GHz** en cada arranque y deja 2.4 GHz guardado como red de seguridad, igual que este fix. Con CarPlay todavía no está probada.
+> **Método anterior (manual):** pasar el hotspot a **2.4 GHz** (`apBand=0`) → no hay chequeo de país → el AP levanta y CarPlay engancha. Está en [`carplay-fix/`](carplay-fix/README.md) (ApFix). Anda, pero en zonas con mucho WiFi va lento por saturación y usa una clave fija pública. Sirve para entender la causa o si no querés dejar ADB por red abierto (que Jolion 5 GHz necesita).
 
 ---
 
@@ -230,7 +230,7 @@ Resumen de todo lo que esta central permite una vez que tenés acceso, y de los 
 
 **Con root (uid=0):**
 - **Leer TODOS los sensores del auto** (agua, aceite, RPM, velocidad, marcha, nafta, encendido…) vía `CarSensorManager` → es lo que hace el Tablero.
-- **Arreglar el CarPlay inalámbrico** (hotspot a 2.4 GHz) — ver punto 7.
+- **Arreglar el CarPlay inalámbrico** (hotspot en 5 GHz con Jolion 5 GHz, o 2.4 GHz con ApFix) — ver punto 7.
 - **Android Auto inalámbrico a pantalla completa** (DiAuto) y **hotspot en 5 GHz en cada arranque** (app Jolion 5 GHz) — ver punto 8.
 - **Configurar WiFi/hotspot:** banda, canal, SSID, clave (incluso forzar comportamiento que la UI no deja).
 - **Cambiar ajustes protegidos** (`secure`/`global`), ej. reactivar la Depuración USB (lo hace el botón ADB).
@@ -267,7 +267,7 @@ Resumen de todo lo que esta central permite una vez que tenés acceso, y de los 
 |---|---|
 | `apps/` | Apps compiladas: botón ADB WiFi, Tablero, Jolion 5 GHz y Ajustes Android (ver [apps/README](apps/README.md)) |
 | `android-auto/` | Android Auto inalámbrico con DiAuto: investigación completa + settings importables |
-| `carplay-fix/` | El fix del SoftAP (causa raíz + código) |
+| `carplay-fix/` | Causa raíz del SoftAP + el fix manual anterior a 2.4 GHz (ApFix) |
 | `tools/` | Utilidad para listar los sensores del auto |
 | `source/` | Código fuente de las apps (`adb_button`, `tablero`, `jolion5g`, `settings_shortcut`) |
 
