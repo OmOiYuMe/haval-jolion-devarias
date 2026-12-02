@@ -2,7 +2,7 @@
 
 Documentación de todo lo que se investigó y se confirmó sobre la central multimedia **Harman gwmv2** del **Haval Jolion HEV**, con los pasos reales para reproducirlo. No es teoría: cada conclusión se verificó en el equipo o descompilando su software.
 
-**La central:** plataforma **Intel Atom "broxton" (x86_64)**, **Android 8.1**, firmware **A02H** (`GWM_OS_A02H_R2.22`), slots A/B, bootloader de fábrica. Esto importa: **las apps tienen que ser x86/x86_64** (no ARM) — ver más abajo.
+**La central:** plataforma **Intel Atom "broxton" (x86_64)**, **Android 8.1**, firmware **A02H** (`GWM_OS_A02H_R2.22`), slots A/B, bootloader de fábrica. La parte de Android Auto se probó además en una unidad con firmware **A01H** (`GWM_OS_A01H_R7.10`). Esto importa: **las apps tienen que ser x86/x86_64** (no ARM) — ver más abajo.
 
 > ⚠️ **Todo bajo tu propia responsabilidad.** Conectarse y leer datos no rompe nada. Instalar apps es reversible. Lo único que puede dejar la central inservible es **flashear** — y eso no está en este repo a propósito (ver el final).
 
@@ -16,11 +16,12 @@ Documentación de todo lo que se investigó y se confirmó sobre la central mult
 5. [El truco para instalar: `pm`/`cmd` dan "closed"](#5-el-truco-para-instalar)
 6. [Instalar apps (x86, sin Google)](#6-instalar-apps)
 7. [CarPlay inalámbrico: causa raíz y fix](#7-carplay-inalámbrico)
-8. [Datos del tablero (sensores reales)](#8-datos-del-tablero)
-9. [CarPlay nativo / DiMagisk: estado real](#9-carplay-nativo--dimagisk)
-10. [Cámaras y dashcam](#10-cámaras-y-dashcam)
-11. [Qué más se puede hacer (mapa de capacidades)](#qué-más-se-puede-hacer-mapa-de-capacidades)
-12. [Lo que NO está acá y por qué](#11-lo-que-no-está-acá)
+8. [Android Auto inalámbrico (DiAuto) + hotspot en 5 GHz](#8-android-auto-inalámbrico)
+9. [Datos del tablero (sensores reales)](#9-datos-del-tablero)
+10. [CarPlay nativo / DiMagisk: estado real](#10-carplay-nativo--dimagisk)
+11. [Cámaras y dashcam](#11-cámaras-y-dashcam)
+12. [Qué más se puede hacer (mapa de capacidades)](#qué-más-se-puede-hacer-mapa-de-capacidades)
+13. [Lo que NO está acá y por qué](#12-lo-que-no-está-acá)
 
 ---
 
@@ -56,7 +57,7 @@ am start --user 0 com.android.settings
 
 Dentro de Ajustes → **Acerca de** → tocá **7 veces** el número de compilación → entrá a **Opciones de desarrollador** → activá **Depuración USB**.
 
-> **Conclusión importante:** en esta central la Depuración USB **se desactiva en cada arranque**. Por eso incluimos una app (`apps/adbwifi.apk`) que la reactiva de un toque.
+> **Conclusión importante:** en esta central la Depuración USB **se desactiva en cada arranque**. Por eso incluimos una app (`apps/adbwifi.apk`) que la reactiva de un toque. La app **Jolion 5 GHz** (punto 8) también la reactiva sola en cada arranque.
 
 ---
 
@@ -152,9 +153,34 @@ La central soporta CarPlay inalámbrico vía la app open-source [**DiPlay**](htt
 
 **Conclusión / fix:** pasar el hotspot a **2.4 GHz** (`apBand=0`) → no hay chequeo de país → el AP levanta y CarPlay engancha. El código que lo hace limpio y reversible está en [`carplay-fix/`](carplay-fix/README.md). Anda; en zonas con mucho WiFi va más lento por saturación, en la calle más fluido.
 
+> **Alternativa automática:** la app **Jolion 5 GHz** (punto 8) levanta el hotspot en **5 GHz** en cada arranque y deja 2.4 GHz guardado como red de seguridad, igual que este fix. Con CarPlay todavía no está probada.
+
 ---
 
-## 8. Datos del tablero
+## 8. Android Auto inalámbrico
+
+El equivalente de CarPlay para teléfonos **Android**. Funciona con la app open-source [**DiAuto**](https://github.com/shihabal3amri/DiAuto) (mismo autor que DiPlay, AGPL v3), que corre en la central y trae libs x86. **No hace falta DiMagisk ni flashear.** Todo el detalle está en [`android-auto/README.md`](android-auto/README.md).
+
+| Cosa | Estado |
+|---|---|
+| Android Auto **inalámbrico** | ✅ Funciona (DiAuto, transporte **Hotspot**: la central no puede hacer WiFi Direct) |
+| Touch correcto | ✅ Desactivando *Announce rotary support* en DiAuto |
+| Ocultar el reloj/card del OEM | ✅ Bit `0x8` de Harman en la projection activity ([PR #91](https://github.com/shihabal3amri/DiAuto/pull/91)) |
+| Pantalla completa **ancha** (1920x720, sin barras) | ✅ 1080p@60 + márgenes ([PR #92](https://github.com/shihabal3amri/DiAuto/pull/92)) + hotspot en 5 GHz |
+| Sonido | ✅ *Pause Other Audio During Playback* = **Always** |
+| Hotspot en 5 GHz automático al arrancar | ✅ App **Jolion 5 GHz** |
+
+**Lo que hay que instalar:**
+1. **DiAuto** — mientras los dos fixes no estén en la versión oficial, usá la build del fork [OmOiYuMe/DiAuto v0.3.12-harman.1](https://github.com/OmOiYuMe/DiAuto/releases/tag/v0.3.12-harman.1) (fuente en el mismo tag; desinstalá antes el DiAuto oficial, está firmada con otra clave). El APK modificado no se redistribuye acá porque DiAuto es AGPL y este repo es MIT.
+2. **Configuración de DiAuto en un paso:** importá [`android-auto/diauto-jolion-settings.json`](android-auto/diauto-jolion-settings.json) (*Settings → Import settings*). No trae teléfonos, MACs ni claves.
+3. **[`apps/jolion5g.apk`](apps/README.md)** — fija el código de país (el firmware OVERSEA no trae y se pierde al reiniciar) y levanta el hotspot JOLION en **5 GHz** en cada arranque. Sin 5 GHz el teléfono no se anima a mandar 1080p. Genera una **clave aleatoria** para el hotspot (cambiable desde la app con *Cambiar red*) y la copia sola a DiAuto/DiPlay. También reactiva ADB al arrancar y deja guardado 2.4 GHz por si algo falla, o sea que **cubre lo que hacen el botón ADB WiFi y ApFix**.
+4. *(Opcional)* **[`apps/ajustes-android.apk`](apps/README.md)** — un ícono que abre los Ajustes de Android completos, para entrar a WiFi/Hotspot sin pasar por el menú de ingeniería.
+
+> ⚠️ Jolion 5 GHz necesita `persist.adb.tcp.port 5555`: ADB (con root vía hkey) queda accesible para cualquiera conectado al hotspot. Lo único que lo protege es la clave del hotspot, por eso la app nunca usa una clave fija. Instalación y cómo sacarlo en [`android-auto/README.md`, sección 5](android-auto/README.md#5-hotspot-en-5-ghz-automático-app-jolion-5-ghz).
+
+---
+
+## 9. Datos del tablero
 
 La central **mide** mucho que el tablero no muestra. Se accede por el **`CarSensorManager`** del sistema (vía `android.car`, con root/permisos). Reflejando las constantes `SENSOR_TYPE_*` en el equipo se encontraron los **nombres reales**:
 
@@ -167,9 +193,11 @@ La central **mide** mucho que el tablero no muestra. Se accede por el **`CarSens
 
 La app [`apps/tablero.apk`](apps/README.md) muestra esto con relojes/gauges. La temperatura de agua se leyó en vivo (ej. 80 °C). La herramienta que lista los sensores está en [`tools/SensorNames.java`](tools/SensorNames.java).
 
+> **Ojo con los permisos:** `pm grant` solo otorga los permisos de auto "runtime" (`CAR_SPEED`, `CAR_MILEAGE`). En la unidad A01H probada eso da **velocidad, temperatura de agua y encendido**; RPM, aceite, nafta y marcha piden permisos de **firma** y necesitan una app privilegiada (DiMagisk). Detalle en [`android-auto/README.md`, sección 7](android-auto/README.md#7-datos-del-motor-tablero).
+
 ---
 
-## 9. CarPlay nativo / DiMagisk
+## 10. CarPlay nativo / DiMagisk
 
 **CarPlay nativo** (el de fábrica, apagado por software por tema de licencia Apple por mercado) está en el firmware pero bloqueado por el recurso `onlyUSBCarPlay=true`. Prenderlo de verdad necesita **root persistente**: ahí entra **DiMagisk** (de **Dmitry / DymOK93**, [repo](https://github.com/DymOK93/DiMagisk)), que da root systemless (Magisk + LSPosed) + módulos.
 
@@ -183,7 +211,7 @@ La app [`apps/tablero.apk`](apps/README.md) muestra esto con relojes/gauges. La 
 
 ---
 
-## 10. Cámaras y dashcam
+## 11. Cámaras y dashcam
 
 - Las cámaras del auto van por **EVS** (`android.hardware.automotive.evs`), **no** por Camera2.
 - El **DVR/dashcam** es un **módulo aparte por Ethernet** (otra ECU, 172.16.0.91). En esta unidad `ro.hardware.DVR=No` → **no trae esa cajita**.
@@ -203,6 +231,7 @@ Resumen de todo lo que esta central permite una vez que tenés acceso, y de los 
 **Con root (uid=0):**
 - **Leer TODOS los sensores del auto** (agua, aceite, RPM, velocidad, marcha, nafta, encendido…) vía `CarSensorManager` → es lo que hace el Tablero.
 - **Arreglar el CarPlay inalámbrico** (hotspot a 2.4 GHz) — ver punto 7.
+- **Android Auto inalámbrico a pantalla completa** (DiAuto) y **hotspot en 5 GHz en cada arranque** (app Jolion 5 GHz) — ver punto 8.
 - **Configurar WiFi/hotspot:** banda, canal, SSID, clave (incluso forzar comportamiento que la UI no deja).
 - **Cambiar ajustes protegidos** (`secure`/`global`), ej. reactivar la Depuración USB (lo hace el botón ADB).
 - **Descompilar y analizar las apps del sistema** (así se encontró la causa del CarPlay y el recurso `onlyUSBCarPlay`).
@@ -210,9 +239,10 @@ Resumen de todo lo que esta central permite una vez que tenés acceso, y de los 
 - Desactivar apps del sistema sin desinstalarlas (`pm disable-user`) — reversible.
 
 **Con DiMagisk (requiere flasheo — todavía en validación para A02H):**
-- **CarPlay y Android Auto NATIVOS** inalámbricos (más rápidos que DiPlay).
+- **CarPlay y Android Auto NATIVOS** inalámbricos (más rápidos que DiPlay/DiAuto).
 - **Apps ARM** (Netflix, SmartTube…) vía **Houdini** (traductor ARM→x86).
-- **WiFi 5 GHz permanente** (editando el país del módulo).
+- **WiFi 5 GHz permanente** a nivel sistema (editando el país del módulo). Sin DiMagisk, la app Jolion 5 GHz logra lo mismo en la práctica reaplicándolo en cada arranque.
+- **Todos los sensores del tablero** (RPM, aceite, nafta, marcha), que piden permisos de firma.
 - Módem USB, ajustes de audio/DTS, y más módulos.
 
 **Lo que NO se puede (límites honestos):**
@@ -223,10 +253,11 @@ Resumen de todo lo que esta central permite una vez que tenés acceso, y de los 
 
 ---
 
-## 11. Lo que NO está acá
+## 12. Lo que NO está acá
 
 - **DiMagisk / boot parcheado / root por flasheo:** es trabajo de **Dmitry**, él lo distribuye por su lado ([repo](https://github.com/DymOK93/DiMagisk) / 4PDA / Telegram **@DymOK93**), y **todavía no está validado para A02H**. Redistribuir un boot sin validar = brickear autos ajenos. No va.
 - **APKs del sistema Harman/GWM** (Carplay, IAP2, framework): propietarias, no se redistribuyen.
+- **El APK modificado de DiAuto:** DiAuto es AGPL v3 y este repo es MIT, así que se enlaza al [fork](https://github.com/OmOiYuMe/DiAuto/releases/tag/v0.3.12-harman.1), que publica la fuente exacta, y los fixes se mandan upstream.
 
 ---
 
@@ -234,10 +265,11 @@ Resumen de todo lo que esta central permite una vez que tenés acceso, y de los 
 
 | Carpeta | Qué es |
 |---|---|
-| `apps/` | Apps compiladas: botón ADB WiFi + Tablero (ver [apps/README](apps/README.md)) |
+| `apps/` | Apps compiladas: botón ADB WiFi, Tablero, Jolion 5 GHz y Ajustes Android (ver [apps/README](apps/README.md)) |
+| `android-auto/` | Android Auto inalámbrico con DiAuto: investigación completa + settings importables |
 | `carplay-fix/` | El fix del SoftAP (causa raíz + código) |
 | `tools/` | Utilidad para listar los sensores del auto |
-| `source/` | Código fuente de las apps |
+| `source/` | Código fuente de las apps (`adb_button`, `tablero`, `jolion5g`, `settings_shortcut`) |
 
 ## Reglas de oro
 - **Nunca flashees** sin una imagen validada para TU firmware exacto.
